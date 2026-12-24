@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>HubClubs</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'"><link rel="stylesheet" href="look.css">
+<style>
+main { height: calc(100% - 34px); display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 24px 24px 60px; }
+svg { width: 132px; overflow: visible; } @font-face { font-family: Anybody; src: url(anybody.woff2); font-weight: 100 900; font-stretch: 50% 150%; } h1 { font: 900 52px/1 Anybody, sans-serif; font-stretch: 130%; letter-spacing: -.045em; } p { color: var(--dim); max-width: 38ch; }
+.stem { stroke-dasharray: 100; animation: grow 1s .1s cubic-bezier(.3,.7,.2,1) both; } .leaf { transform-origin: 60px 78px; animation: open .7s .65s cubic-bezier(.2,1.4,.4,1) both; } .bud { transform-origin: 60px 52px; animation: open .8s .9s cubic-bezier(.2,1.4,.4,1) both, sway 3.2s 1.8s ease-in-out infinite; }
+@keyframes grow { from { stroke-dashoffset: 100 } to { stroke-dashoffset: 0 } } @keyframes open { from { transform: scale(0) } } @keyframes sway { 50% { transform: rotate(5deg) scale(1.03) } }
+@media (prefers-reduced-motion) { svg * { animation: none !important; } }
+#bad { display: none; justify-items: center; gap: 14px; } .bad #bad, .fresh #bad { display: grid; } .bad #wait, .fresh #wait, .fresh .down, #first { display: none; } .fresh #first { display: block; } .bad .bud { animation: none; opacity: .45; }
+form { display: none; gap: 8px; } form.on { display: flex; } input { background: var(--card); border: 1px solid var(--line); border-radius: 16px 4px 16px 4px; min-height: 42px; padding: 0 18px; width: 270px; user-select: text; } #err { color: var(--red); min-height: 1.4em; }
+</style></head><body><div class="bar">HubClubs</div><main>
+<svg viewBox="0 0 120 120" aria-hidden="true"><path class="stem" pathLength="100" d="M60 120V52" fill="none" stroke="#b4ff1f" stroke-width="10"/><path class="leaf" d="M60 98C33 98 18 84 16 58c28 0 42 14 44 40Z" fill="#b4ff1f"/><path class="bud" d="M60 62C40 46 38 20 60 0c22 20 20 46 0 62Z" fill="#ff3a45"/></svg>
+<h1>HubClubs</h1><p id="wait" role="status">Opening your servers</p>
+<div id="bad" role="alert"><p id="first">Paste the invite link you were sent, or the address of your server.</p><p class="down">HubClubs isn't answering. Its computer may be off or restarting. Trying again every few seconds.</p><button class="btn down" id="retry">Try now</button><button class="quiet down" id="other">Use a different address</button><form><input aria-label="Invite link or server address" placeholder="https://" spellcheck="false"><button class="btn">Connect</button></form><p id="err"></p></div>
+</main><script src="shell.js"></script></body></html>

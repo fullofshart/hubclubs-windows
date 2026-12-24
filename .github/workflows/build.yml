@@ -1,0 +1,83 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node check.mjs
+      - name: The tag has to match the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(node -p "require('./app/package.json').version")" = "$GITHUB_REF_NAME"
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - run: npm ci
+      - run: npm run build
+      - run: cd dist && sha256sum HubClubs-Setup.exe | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HubClubs-Setup
+          path: |
+            dist/HubClubs-Setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  # Installs over a stand-in for the old BudHub app on a real Windows, and checks that settings and startup move along.
+  upgrade:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: HubClubs-Setup
+      - run: |
+          $ErrorActionPreference = 'Stop'
+          $old = "$env:LOCALAPPDATA\Programs\BudHub"; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; $desk = [Environment]::GetFolderPath('Desktop')
+          New-Item -ItemType Directory -Force "$old\resources", "$old\locales", "$env:APPDATA\BudHub", $desk | Out-Null
+          Set-Content "$old\resources\app.asar" old; Set-Content "$old\BudHub.exe" old; Set-Content "$desk\BudHub.lnk" old; Set-Content "$env:APPDATA\BudHub\marker.txt" mine
+          if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
+          Set-ItemProperty $run 'net.budhub.desktop' "`"$old\BudHub.exe`" --quiet"
+          # Not -Wait: that also waits for the app the installer opens, which stays open.
+          $p = Start-Process (Get-ChildItem -Recurse -Filter HubClubs-Setup.exe | Select-Object -First 1).FullName '/S' -PassThru
+          if (-not $p.WaitForExit(180000)) { throw 'The installer did not finish.' }
+          Start-Sleep 20
+          $new = "$env:LOCALAPPDATA\Programs\HubClubs"
+          $r = [ordered]@{
+            'installed' = Test-Path "$new\HubClubs.exe"
+            'running' = [bool](Get-Process HubClubs -ErrorAction SilentlyContinue)
+            'data moved' = (Test-Path "$env:APPDATA\HubClubs\marker.txt") -and -not (Test-Path "$env:APPDATA\BudHub")
+            'old app gone' = -not (Test-Path $old)
+            'shortcuts right' = (Test-Path "$desk\HubClubs.lnk") -and -not (Test-Path "$desk\BudHub.lnk")
+            'startup entry moved' = ((Get-ItemProperty $run).'net.hubclubs.desktop' -like '*HubClubs.exe" --quiet') -and -not (Get-ItemProperty $run).'net.budhub.desktop'
+          }
+          $r.GetEnumerator() | ForEach-Object { "$($_.Key): $($_.Value)" }
+          if ($r.Values -contains $false) { exit 1 }
+  # A version tag that built and passed becomes a download on the Releases page.
+  release:
+    needs: [build, upgrade]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: HubClubs-Setup
+          path: out
+      - run: gh release create "$GITHUB_REF_NAME" out/HubClubs-Setup.exe out/SHA256SUMS.txt --title "HubClubs for Windows ${GITHUB_REF_NAME#v}" --notes-file RELEASE_NOTES.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

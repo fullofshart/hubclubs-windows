@@ -1,0 +1,5 @@
+:root { color-scheme: dark; --bg: #000; --card: #1d1d1d; --lift: #2b2b2b; --line: #363636; --text: #f7f7f3; --dim: #a8a8a3; --pink: #b4ff1f; --leaf: #b4ff1f; --red: #ff4a54; }
+* { box-sizing: border-box; margin: 0; } html, body { height: 100%; } body { background: var(--bg); color: var(--text); font: 15px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; overflow: hidden; user-select: none; }
+.bar { height: 34px; display: flex; align-items: center; gap: 8px; padding-left: 12px; font-size: 13px; font-weight: 600; -webkit-app-region: drag; }
+button, input { font: inherit; color: inherit; } button { border: 0; cursor: pointer; } :focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.btn { min-height: 42px; padding: 0 22px; border-radius: 16px 4px 16px 4px; background: var(--pink); color: #0c1500; font-weight: 650; } .btn:disabled { opacity: .45; cursor: default; } .quiet { background: none; color: var(--leaf); text-decoration: underline; text-underline-offset: 3px; min-height: 36px; }
